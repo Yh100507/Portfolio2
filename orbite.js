@@ -1,90 +1,135 @@
-// Fait tourner les technos en orbite autour de la photo (page d'accueil).
-// Pour ajouter une techno : l'ajouter dans la liste d'un des anneaux.
+// Interface de la page d'accueil : anneaux de visée autour de la photo.
+// Cliquer sur une techno montre où je l'ai utilisée.
+// Pour ajouter une techno : l'ajouter dans ce tableau (angle en degrés, 0 = à droite).
 
-const anneaux = [
-    { rayon: 0.33, inclinaison: 0.55, rotation: -0.28, vitesse: 0.16,  couleur: '#6ce5ff', technos: ['PHP', 'Symfony', 'SQL'] },
-    { rayon: 0.41, inclinaison: 0.48, rotation: 0.28,  vitesse: -0.12, couleur: '#9d7bff', technos: ['Java', 'JavaFX', 'Ollama'] },
-    { rayon: 0.42, inclinaison: 0.40, rotation: 0.03,  vitesse: 0.09,  couleur: '#6ce5ff', technos: ['JavaScript', 'HTML / CSS', 'Git'] }
+const technos = [
+    { nom: 'Symfony',    angle: -62,  projet: 'Dashboard IA et NeuroLink Clinic' },
+    { nom: 'Java',       angle: -21,  projet: 'NeuroLink Clinic' },
+    { nom: 'JavaFX',     angle: 21,   projet: 'NeuroLink Clinic, poste clinique' },
+    { nom: 'JavaScript', angle: 62,   projet: 'Ce portfolio' },
+    { nom: 'HTML / CSS', angle: 118,  projet: 'Ce portfolio' },
+    { nom: 'Ollama',     angle: 159,  projet: 'Dashboard IA, pendant mon stage' },
+    { nom: 'Doctrine',   angle: 201,  projet: 'Dashboard IA et NeuroLink Clinic' },
+    { nom: 'PHP',        angle: 242,  projet: 'Dashboard IA et NeuroLink Clinic' }
 ];
 
-const orbite = document.querySelector('.orbite');
-const boutonPause = orbite.querySelector('.orbite-pause');
-const derriere = orbite.querySelector('.derriere'); // partie des anneaux qui passe derrière la photo
-const devant = orbite.querySelector('.devant');     // partie qui passe devant
+const CYAN = '#4fdcff';
+const AMBRE = '#ffb347';
+const TOUR = Math.PI * 2;
+
+const hud = document.querySelector('.hud');
+const orbite = hud.querySelector('.orbite');
+const canvas = orbite.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const info = hud.querySelector('.hud-info p');
+const boutonPause = hud.querySelector('.orbite-pause');
 
 let taille = 0;
 let temps = 0;
 let derniereImage = null;
-let sourisX = 0;
-let sourisY = 0;
 let enPause = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let demarrage = enPause ? 1 : 0;   // de 0 à 1 : les anneaux se dessinent à l'ouverture
+let choisie = technos[0];
+let viseur = radians(choisie.angle); // angle actuel du viseur ambre
 
-// Une étiquette HTML par techno
-anneaux.forEach(anneau => {
-    anneau.etiquettes = anneau.technos.map(nom => {
-        const span = document.createElement('span');
-        span.className = 'techno';
-        span.textContent = nom;
-        orbite.appendChild(span);
-        return span;
-    });
-});
-
-// Position d'un point de l'anneau. z > 0 : devant la photo, z < 0 : derrière.
-function position(anneau, angle) {
-    const inclinaison = anneau.inclinaison + sourisY * 0.12;
-    const rotation = anneau.rotation + sourisX * 0.15;
-    const r = anneau.rayon * taille;
-    const x = Math.cos(angle) * r;
-    const y = Math.sin(angle) * r * Math.sin(inclinaison);
-    return {
-        x: taille / 2 + x * Math.cos(rotation) - y * Math.sin(rotation),
-        y: taille / 2 + x * Math.sin(rotation) + y * Math.cos(rotation),
-        z: Math.sin(angle)
-    };
+function radians(degres) {
+    return degres * Math.PI / 180;
 }
 
-function dessinerAnneau(ctx, anneau, debut, fin, opacite) {
+// Point à une distance r du centre (r entre 0 et 0.5)
+function point(r, angle) {
+    return [taille * (0.5 + r * Math.cos(angle)), taille * (0.5 + r * Math.sin(angle))];
+}
+
+function arc(r, debut, longueur, epaisseur, couleur, opacite) {
     ctx.beginPath();
-    for (let i = 0; i <= 60; i++) {
-        const p = position(anneau, debut + (fin - debut) * i / 60);
-        ctx.lineTo(p.x, p.y);
-    }
+    ctx.arc(taille / 2, taille / 2, r * taille, debut, debut + longueur * demarrage);
+    ctx.lineWidth = epaisseur;
+    ctx.strokeStyle = couleur;
     ctx.globalAlpha = opacite;
-    ctx.strokeStyle = anneau.couleur;
-    ctx.lineWidth = 1.5;
+    ctx.stroke();
+}
+
+function ligne(depart, arrivee, epaisseur, couleur, opacite) {
+    ctx.beginPath();
+    ctx.moveTo(...depart);
+    ctx.lineTo(...arrivee);
+    ctx.lineWidth = epaisseur;
+    ctx.strokeStyle = couleur;
+    ctx.globalAlpha = opacite;
     ctx.stroke();
 }
 
 function dessiner() {
-    const ctxDerriere = derriere.getContext('2d');
-    const ctxDevant = devant.getContext('2d');
-    ctxDerriere.clearRect(0, 0, taille, taille);
-    ctxDevant.clearRect(0, 0, taille, taille);
+    ctx.clearRect(0, 0, taille, taille);
+    ctx.shadowColor = CYAN;
+    ctx.shadowBlur = 10;
 
-    anneaux.forEach(anneau => {
-        dessinerAnneau(ctxDevant, anneau, 0, Math.PI, 0.9);
-        dessinerAnneau(ctxDerriere, anneau, Math.PI, Math.PI * 2, 0.4);
+    // Cercle fin collé à la photo
+    arc(0.232, 0, TOUR, 2, CYAN, 1);
 
-        anneau.etiquettes.forEach((span, i) => {
-            const ecart = (Math.PI * 2 / anneau.etiquettes.length) * i;
-            const p = position(anneau, ecart + temps * anneau.vitesse + anneau.rayon * 9);
-            const echelle = 0.9 + p.z * 0.15;
-            span.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${echelle})`;
-            span.style.zIndex = p.z > 0 ? 4 : 1;
-            span.style.opacity = 0.8 + p.z * 0.2;
-        });
+    // Trois segments épais qui tournent
+    for (let i = 0; i < 3; i++) {
+        arc(0.258, temps * 0.25 + i * TOUR / 3, TOUR / 4.5, taille * 0.018, CYAN, 0.75);
+    }
+
+    // Deux longs segments fins, dans l'autre sens
+    for (let i = 0; i < 2; i++) {
+        arc(0.283, -temps * 0.4 + i * Math.PI, TOUR * 0.36, 2, CYAN, 0.9);
+    }
+
+    // Graduations, comme sur un cadran
+    ctx.shadowBlur = 0;
+    const nombre = 120;
+    for (let i = 0; i < nombre * demarrage; i++) {
+        const angle = i * TOUR / nombre + temps * 0.05;
+        const grande = i % 10 === 0;
+        ligne(point(0.305, angle), point(grande ? 0.332 : 0.317, angle), grande ? 2 : 1, CYAN, grande ? 1 : 0.55);
+    }
+
+    // Cercle extérieur, relié à chaque techno
+    arc(0.345, 0, TOUR, 1, CYAN, 0.5);
+    technos.forEach(techno => {
+        const angle = radians(techno.angle);
+        const active = techno === choisie;
+        ligne(point(0.345, angle), point(0.345 + 0.08 * demarrage, angle), active ? 2 : 1, active ? AMBRE : CYAN, active ? 1 : 0.6);
     });
+
+    // Viseur ambre pointé sur la techno choisie
+    ctx.shadowColor = AMBRE;
+    ctx.shadowBlur = 14;
+    arc(0.345, viseur - 0.26, 0.52, 5, AMBRE, 1);
+    ctx.globalAlpha = 1;
 }
+
+function choisir(techno) {
+    choisie = techno;
+    technos.forEach(t => t.bouton.setAttribute('aria-pressed', t === techno));
+    info.innerHTML = `<strong>${techno.nom}</strong><br>${techno.projet}`;
+    if (enPause) {
+        viseur = radians(techno.angle);
+        dessiner();
+    }
+}
+
+technos.forEach(techno => {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'techno';
+    bouton.textContent = techno.nom;
+    bouton.style.left = 50 + 42 * Math.cos(radians(techno.angle)) + '%';
+    bouton.style.top = 50 + 44 * Math.sin(radians(techno.angle)) + '%';
+    bouton.addEventListener('click', () => choisir(techno));
+    orbite.appendChild(bouton);
+    techno.bouton = bouton;
+});
 
 function redimensionner() {
     taille = orbite.clientWidth;
     const densite = window.devicePixelRatio || 1;
-    [derriere, devant].forEach(canvas => {
-        canvas.width = taille * densite;
-        canvas.height = taille * densite;
-        canvas.getContext('2d').setTransform(densite, 0, 0, densite, 0, 0);
-    });
+    canvas.width = taille * densite;
+    canvas.height = taille * densite;
+    ctx.setTransform(densite, 0, 0, densite, 0, 0);
     dessiner();
 }
 
@@ -93,33 +138,47 @@ function animer(maintenant) {
         derniereImage = null;
         return;
     }
-    if (derniereImage !== null) {
-        temps += Math.min(maintenant - derniereImage, 50) / 1000;
-    }
+    const duree = derniereImage === null ? 0 : Math.min(maintenant - derniereImage, 50) / 1000;
     derniereImage = maintenant;
+    temps += duree;
+    demarrage = Math.min(1, demarrage + duree / 1.2);
+
+    // Le viseur rejoint la techno choisie par le chemin le plus court
+    const reste = radians(choisie.angle) - viseur;
+    viseur += Math.atan2(Math.sin(reste), Math.cos(reste)) * Math.min(1, duree * 7);
+
     dessiner();
     requestAnimationFrame(animer);
 }
 
 function majBouton() {
-    boutonPause.textContent = enPause ? "Lancer l'animation" : "Mettre en pause";
+    boutonPause.textContent = enPause ? "Lancer l'animation" : 'Mettre en pause';
 }
 
 boutonPause.addEventListener('click', () => {
     enPause = !enPause;
+    if (enPause) {
+        demarrage = 1;
+        viseur = radians(choisie.angle);
+        orbite.style.transform = '';
+        dessiner();
+    } else {
+        requestAnimationFrame(animer);
+    }
     majBouton();
-    if (!enPause) requestAnimationFrame(animer);
 });
 
-// Les anneaux s'inclinent en suivant la souris
+// L'interface s'incline en 3D en suivant la souris
 window.addEventListener('pointermove', e => {
-    if (enPause) return;
-    sourisX = e.clientX / window.innerWidth - 0.5;
-    sourisY = e.clientY / window.innerHeight - 0.5;
+    if (enPause || e.pointerType !== 'mouse') return;
+    const x = e.clientX / window.innerWidth - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    orbite.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 16}deg)`;
 });
 
 window.addEventListener('resize', redimensionner);
 
+choisir(choisie);
 majBouton();
 redimensionner();
 requestAnimationFrame(animer);

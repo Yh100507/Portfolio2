@@ -4,9 +4,16 @@
    ===================================================== */
 
 @font-face {
-    font-family: 'Unbounded';
-    src: url('fonts/unbounded.woff2') format('woff2');
-    font-weight: 200 900;
+    font-family: 'Chakra Petch';
+    src: url('fonts/chakra-500.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Chakra Petch';
+    src: url('fonts/chakra-700.woff2') format('woff2');
+    font-weight: 700;
     font-display: swap;
 }
 
@@ -18,17 +25,25 @@
 }
 
 :root {
-    --nuit: #0b1140;            /* fond du site */
-    --panneau: #141c5c;         /* fond des blocs */
-    --trait: #3a48a8;           /* bordures */
-    --texte: #ccd5ff;           /* texte courant */
-    --clair: #ffffff;           /* titres */
-    --signal: #6ce5ff;          /* liens, boutons, anneaux */
-    --ultra: #9d7bff;           /* deuxième couleur */
+    --nuit: #021421;            /* fond du site */
+    --panneau: rgba(20, 92, 128, 0.28); /* fond des blocs, transparent comme un hologramme */
+    --plein: #06263a;           /* même couleur, mais opaque */
+    --trait: #1d5f7f;           /* bordures */
+    --texte: #b9dcea;           /* texte courant */
+    --clair: #f1fcff;           /* titres */
+    --signal: #4fdcff;          /* lumière principale */
+    --ultra: #ffb347;           /* ambre : ce qui est sélectionné ou important */
 
-    --titre: 'Unbounded', 'Segoe UI', sans-serif;
+    --titre: 'Chakra Petch', 'Segoe UI', sans-serif;
     --corps: 'Figtree', 'Segoe UI', sans-serif;
-    --coins: 4px 32px 4px 32px; /* forme des blocs */
+
+    /* Les 4 coins lumineux des blocs (2 traits par coin) */
+    --h: linear-gradient(var(--signal), var(--signal));
+    --coins:
+        var(--h) 0 0 / 26px 2px, var(--h) 0 0 / 2px 26px,
+        var(--h) 100% 0 / 26px 2px, var(--h) 100% 0 / 2px 26px,
+        var(--h) 0 100% / 26px 2px, var(--h) 0 100% / 2px 26px,
+        var(--h) 100% 100% / 26px 2px, var(--h) 100% 100% / 2px 26px;
 }
 
 /* Fondu entre les pages (navigateurs récents) */
@@ -42,12 +57,19 @@
     padding: 0;
 }
 
+html {
+    overflow-x: hidden;
+}
+
 body {
+    overflow-x: clip;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     background:
-        radial-gradient(ellipse 70% 600px at 85% 0, #2b2a94 0%, transparent 100%) no-repeat,
+        radial-gradient(ellipse 60% 700px at 75% 0, rgba(24, 140, 190, 0.42), transparent) no-repeat,
+        linear-gradient(rgba(79, 220, 255, 0.055) 1px, transparent 1px) 0 0 / 44px 44px,
+        linear-gradient(90deg, rgba(79, 220, 255, 0.055) 1px, transparent 1px) 0 0 / 44px 44px,
         var(--nuit);
     color: var(--texte);
     font-family: var(--corps);
@@ -81,7 +103,7 @@ header {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(11, 17, 64, 0.85);
+    background: rgba(2, 20, 33, 0.85);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--trait);
@@ -99,8 +121,8 @@ header {
 }
 
 .logo {
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: 1.2rem;
+    font-weight: 700;
 }
 
 .nav-links {
@@ -148,7 +170,7 @@ header {
 }
 
 .hero-text h1 {
-    font-size: clamp(1.9rem, 3.7vw, 3.1rem);
+    font-size: clamp(2.2rem, 4.6vw, 3.9rem);
     font-weight: 700;
     margin-bottom: 1.5rem;
 }
@@ -176,13 +198,18 @@ header {
     gap: 0.9rem;
 }
 
-/* Photo entourée des technos en orbite (voir orbite.js) */
+/* Interface autour de la photo (voir orbite.js) */
+.hud {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    perspective: 1100px;
+}
+
 .orbite {
     position: relative;
-    width: 100%;
-    max-width: 560px;
     aspect-ratio: 1;
-    margin: 0 auto;
+    transform-style: preserve-3d;
 }
 
 .orbite canvas {
@@ -193,48 +220,76 @@ header {
     pointer-events: none;
 }
 
-.orbite .derriere { z-index: 1; }
-.orbite .profile-img { z-index: 2; }
-.orbite .devant { z-index: 3; }
+.photo {
+    position: absolute;
+    inset: 28%;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 0 70px rgba(79, 220, 255, 0.5);
+}
 
 .profile-img {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 46%;
-    height: 46%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    box-shadow: 0 0 90px rgba(157, 123, 255, 0.55);
+}
+
+/* Teinte et lignes d'hologramme sur la photo */
+.photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-linear-gradient(transparent 0 3px, rgba(2, 20, 33, 0.22) 3px 4px),
+        radial-gradient(circle, rgba(30, 150, 200, 0.12) 40%, rgba(20, 130, 180, 0.6));
 }
 
 .techno {
     position: absolute;
-    top: 0;
-    left: 0;
-    padding: 0.2rem 0.75rem;
-    border-radius: 2px 12px 2px 12px;
-    background: var(--panneau);
-    border: 1px solid var(--signal);
+    transform: translate(-50%, -50%);
+    padding: 0.35rem 0.7rem;
+    background: var(--plein);
+    border: 1px solid var(--trait);
     color: var(--clair);
-    font-size: 0.9rem;
-    font-weight: 600;
+    font: 500 1rem var(--titre);
     white-space: nowrap;
+    cursor: pointer;
+}
+
+.techno:hover {
+    border-color: var(--signal);
+}
+
+.techno[aria-pressed="true"] {
+    background: var(--ultra);
+    border-color: var(--ultra);
+    color: var(--nuit);
+}
+
+.hud-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    min-height: 3.4rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--trait);
+}
+
+.hud-info p strong {
+    color: var(--ultra);
 }
 
 .orbite-pause {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    z-index: 5;
-    padding: 0.4rem 0.8rem;
+    flex: none;
     background: none;
     border: 0;
     color: var(--texte);
     font: inherit;
     font-size: 0.9rem;
     text-decoration: underline;
+    text-underline-offset: 4px;
     cursor: pointer;
 }
 
@@ -243,7 +298,7 @@ header {
     display: inline-block;
     padding: 0.85rem 1.7rem;
     border: 1px solid var(--signal);
-    border-radius: 2px 18px 2px 18px;
+    
     background: transparent;
     color: var(--signal);
     font: 600 1rem var(--corps);
@@ -251,7 +306,14 @@ header {
     cursor: pointer;
 }
 
+.btn.primary:focus-visible, .btn-contact:focus-visible, .btn-modal:focus-visible {
+    outline-offset: -5px;
+    outline-color: currentColor;
+}
+
 .btn.primary, .btn-contact, .btn-modal {
+    /* coins coupés */
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
     background: var(--signal);
     color: var(--nuit);
 }
@@ -283,7 +345,7 @@ header {
 }
 
 .section h1 {
-    font-size: clamp(1.9rem, 5vw, 3.4rem);
+    font-size: clamp(2.3rem, 6vw, 4.4rem);
     font-weight: 700;
     margin-bottom: 0.75rem;
 }
@@ -291,6 +353,39 @@ header {
 .section-intro {
     font-size: 1.2rem;
     margin-bottom: 3.5rem;
+}
+
+/* Grand anneau gradué en haut à droite : il tourne quand on fait défiler la page */
+.page-content {
+    position: relative;
+}
+
+.page-content::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -250px;
+    right: -60px;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--signal) 0 0.6deg, transparent 0.6deg 5deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 86.5% 99%, transparent);
+    mask: radial-gradient(circle closest-side, transparent 86%, #000 86.5% 99%, transparent);
+    opacity: 0.45;
+}
+
+@supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .page-content::before {
+            animation: tourner linear;
+            animation-timeline: scroll();
+        }
+    }
+}
+
+@keyframes tourner {
+    to { transform: rotate(180deg); }
 }
 
 /* ============ Projets ============ */
@@ -301,14 +396,14 @@ header {
 
 .project-card {
     padding: 2.5rem;
-    background: var(--panneau);
-    border: 1px solid var(--trait);
-    border-radius: var(--coins);
+    background: var(--coins), var(--panneau);
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px var(--trait), inset 0 0 50px rgba(79, 220, 255, 0.09);
 }
 
 .project-card h3 {
     font-size: clamp(1.25rem, 2.6vw, 1.8rem);
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 1rem;
 }
 
@@ -320,7 +415,7 @@ header {
 /* ============ Compétences ============ */
 .skills-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 3rem 2.5rem;
 }
 
@@ -378,7 +473,7 @@ header {
 
 .timeline-content h3 {
     font-size: 1.35rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 0.6rem;
 }
 
@@ -394,7 +489,7 @@ header {
 
 .stage-card h2 {
     font-size: 1.45rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 1.1rem;
 }
 
@@ -424,7 +519,7 @@ header {
     top: 1.2rem;
     width: 8px;
     height: 8px;
-    border-radius: 1px 4px 1px 4px;
+    transform: rotate(45deg);
     background: var(--ultra);
 }
 
@@ -432,9 +527,9 @@ header {
 .stage-missions {
     max-width: none;
     padding: 2.5rem;
-    background: var(--panneau);
-    border: 1px solid var(--signal);
-    border-radius: var(--coins);
+    background: var(--coins), var(--panneau);
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px var(--trait), inset 0 0 50px rgba(79, 220, 255, 0.09);
 }
 
 .stage-missions > * {
@@ -455,15 +550,15 @@ header {
 .contact-card {
     display: block;
     padding: 2rem;
-    background: var(--panneau);
-    border: 1px solid var(--trait);
-    border-radius: var(--coins);
+    background: var(--coins), var(--panneau);
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px var(--trait), inset 0 0 50px rgba(79, 220, 255, 0.09);
     color: var(--texte);
     text-decoration: none;
 }
 
 .contact-card:hover {
-    border-color: var(--signal);
+    box-shadow: inset 0 0 0 1px var(--signal), inset 0 0 60px rgba(79, 220, 255, 0.28);
 }
 
 .contact-icon svg {
@@ -476,7 +571,7 @@ header {
 
 .contact-card h3 {
     font-size: 1.25rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 0.4rem;
 }
 
@@ -501,7 +596,7 @@ header {
     padding: 1rem;
     justify-content: center;
     align-items: center;
-    background: rgba(5, 8, 36, 0.75);
+    background: rgba(1, 10, 17, 0.75);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -511,14 +606,14 @@ header {
     width: 100%;
     max-width: 500px;
     padding: 2.5rem 2rem 2rem;
-    background: var(--panneau);
-    border: 1px solid var(--signal);
-    border-radius: var(--coins);
+    background: var(--coins), var(--plein);
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px var(--trait), inset 0 0 50px rgba(79, 220, 255, 0.09);
 }
 
 .modal-content h2 {
     font-size: 1.3rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 1.4rem;
 }
 
@@ -528,13 +623,13 @@ header {
     margin-bottom: 0.9rem;
     background: var(--nuit);
     border: 1px solid var(--trait);
-    border-radius: 2px 10px 2px 10px;
+    
     color: var(--clair);
     font: inherit;
 }
 
 .modal-content input::placeholder {
-    color: #a3aeea;
+    color: #8fbdcf;
 }
 
 .btn-modal {
@@ -568,8 +663,9 @@ footer {
     .navbar { padding: 0.8rem 1.25rem; }
     .nav-links { gap: 0 1.1rem; font-size: 0.98rem; }
     .hero-container { grid-template-columns: minmax(0, 1fr); padding: 0 1.25rem; }
-    .orbite { max-width: 380px; }
-    .techno { font-size: 0.8rem; padding: 0.1rem 0.55rem; }
+    .hud { max-width: 420px; }
+    .techno { font-size: 0.85rem; padding: 0.3rem 0.5rem; }
+    .page-content::before { width: 300px; height: 300px; top: -190px; right: -110px; }
     .page-content { padding: 3rem 1.25rem; }
     .contact-center { padding: 0 1.25rem 3rem; }
     .section-intro { margin-bottom: 2.5rem; }
