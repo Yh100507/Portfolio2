@@ -254,43 +254,17 @@ header {
     color: var(--clair);
     font: 500 1rem var(--titre);
     white-space: nowrap;
-    cursor: pointer;
+    text-decoration: none;
 }
 
 .techno:hover {
     border-color: var(--signal);
 }
 
-.techno[aria-pressed="true"] {
+.techno.choisie {
     background: var(--ultra);
     border-color: var(--ultra);
     color: var(--nuit);
-}
-
-.hud-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    min-height: 3.4rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--trait);
-}
-
-.hud-info p strong {
-    color: var(--ultra);
-}
-
-.orbite-pause {
-    flex: none;
-    background: none;
-    border: 0;
-    color: var(--texte);
-    font: inherit;
-    font-size: 0.9rem;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    cursor: pointer;
 }
 
 /* ============ Boutons et liens ============ */
@@ -411,6 +385,77 @@ header {
     max-width: 46rem;
     margin-bottom: 1rem;
 }
+
+/* Carte avec une capture à droite */
+.project-capture {
+    float: right;
+    width: 36%;
+    margin: 0 0 1rem 2.5rem;
+}
+
+.project-card::after {
+    content: '';
+    display: block;
+    clear: both;
+}
+
+.project-capture img, .captures img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+    border: 1px solid var(--trait);
+}
+
+.project-capture:hover img, .captures a:hover img {
+    border-color: var(--signal);
+}
+
+/* ============ Page NeuroLink ============ */
+.captures, .extrait {
+    margin-bottom: 3.5rem;
+}
+
+.captures h2, .extrait h2 {
+    font-size: 1.45rem;
+    margin-bottom: 1.1rem;
+}
+
+.captures figure {
+    margin-bottom: 1.75rem;
+}
+
+.captures figcaption {
+    margin-top: 0.6rem;
+}
+
+.captures-duo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 0 1.75rem;
+}
+
+.extrait p {
+    max-width: 48rem;
+}
+
+.extrait pre {
+    margin: 1.25rem 0 0.75rem;
+    padding: 1.5rem;
+    overflow-x: auto;
+    background: var(--coins), #010d16;
+    background-repeat: no-repeat;
+    background-attachment: scroll;
+    font: 0.9rem/1.65 Consolas, 'Cascadia Code', Menlo, monospace;
+    color: var(--texte);
+}
+
+.extrait .c { color: #86aebf; }   /* commentaires */
+.extrait .s { color: #ffd08a; }   /* chaînes de texte */
+.extrait .h { color: #ff9e80; }   /* mots-clés */
+.extrait .v { color: #7fe6ff; }   /* variables */
 
 /* ============ Compétences ============ */
 .skills-grid {
@@ -664,6 +709,8 @@ footer {
     .nav-links { gap: 0 1.1rem; font-size: 0.98rem; }
     .hero-container { grid-template-columns: minmax(0, 1fr); padding: 0 1.25rem; }
     .hud { max-width: 420px; }
+    .project-capture { float: none; display: block; width: 100%; margin: 0 0 1.5rem; }
+    .extrait pre { padding: 1.1rem; font-size: 0.8rem; }
     .techno { font-size: 0.85rem; padding: 0.3rem 0.5rem; }
     .page-content::before { width: 300px; height: 300px; top: -190px; right: -110px; }
     .page-content { padding: 3rem 1.25rem; }

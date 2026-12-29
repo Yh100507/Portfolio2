@@ -1,16 +1,16 @@
 // Interface de la page d'accueil : anneaux de visée autour de la photo.
-// Cliquer sur une techno montre où je l'ai utilisée.
+// Le viseur suit la techno survolée, et un clic ouvre la page où je l'ai utilisée.
 // Pour ajouter une techno : l'ajouter dans ce tableau (angle en degrés, 0 = à droite).
 
 const technos = [
-    { nom: 'Symfony',    angle: -62,  projet: 'Dashboard IA et NeuroLink Clinic' },
-    { nom: 'Java',       angle: -21,  projet: 'NeuroLink Clinic' },
-    { nom: 'JavaFX',     angle: 21,   projet: 'NeuroLink Clinic, poste clinique' },
-    { nom: 'JavaScript', angle: 62,   projet: 'Ce portfolio' },
-    { nom: 'HTML / CSS', angle: 118,  projet: 'Ce portfolio' },
-    { nom: 'Ollama',     angle: 159,  projet: 'Dashboard IA, pendant mon stage' },
-    { nom: 'Doctrine',   angle: 201,  projet: 'Dashboard IA et NeuroLink Clinic' },
-    { nom: 'PHP',        angle: 242,  projet: 'Dashboard IA et NeuroLink Clinic' }
+    { nom: 'Symfony',    angle: -62, page: 'projets.html' },
+    { nom: 'Java',       angle: -21, page: 'neurolink.html' },
+    { nom: 'JavaFX',     angle: 21,  page: 'neurolink.html' },
+    { nom: 'JavaScript', angle: 62,  page: 'competences.html' },
+    { nom: 'HTML / CSS', angle: 118, page: 'competences.html' },
+    { nom: 'Ollama',     angle: 159, page: 'stage.html' },
+    { nom: 'Doctrine',   angle: 201, page: 'projets.html' },
+    { nom: 'PHP',        angle: 242, page: 'projets.html' }
 ];
 
 const CYAN = '#4fdcff';
@@ -21,14 +21,13 @@ const hud = document.querySelector('.hud');
 const orbite = hud.querySelector('.orbite');
 const canvas = orbite.querySelector('canvas');
 const ctx = canvas.getContext('2d');
-const info = hud.querySelector('.hud-info p');
-const boutonPause = hud.querySelector('.orbite-pause');
 
 let taille = 0;
 let temps = 0;
 let derniereImage = null;
-let enPause = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let demarrage = enPause ? 1 : 0;   // de 0 à 1 : les anneaux se dessinent à l'ouverture
+// Pas d'animation si le visiteur l'a désactivée sur son appareil
+const immobile = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let demarrage = immobile ? 1 : 0;   // de 0 à 1 : les anneaux se dessinent à l'ouverture
 let choisie = technos[0];
 let viseur = radians(choisie.angle); // angle actuel du viseur ambre
 
@@ -104,24 +103,24 @@ function dessiner() {
 
 function choisir(techno) {
     choisie = techno;
-    technos.forEach(t => t.bouton.setAttribute('aria-pressed', t === techno));
-    info.innerHTML = `<strong>${techno.nom}</strong><br>${techno.projet}`;
-    if (enPause) {
+    technos.forEach(t => t.lien.classList.toggle('choisie', t === techno));
+    if (immobile) {
         viseur = radians(techno.angle);
         dessiner();
     }
 }
 
 technos.forEach(techno => {
-    const bouton = document.createElement('button');
-    bouton.type = 'button';
-    bouton.className = 'techno';
-    bouton.textContent = techno.nom;
-    bouton.style.left = 50 + 42 * Math.cos(radians(techno.angle)) + '%';
-    bouton.style.top = 50 + 44 * Math.sin(radians(techno.angle)) + '%';
-    bouton.addEventListener('click', () => choisir(techno));
-    orbite.appendChild(bouton);
-    techno.bouton = bouton;
+    const lien = document.createElement('a');
+    lien.className = 'techno';
+    lien.href = techno.page;
+    lien.textContent = techno.nom;
+    lien.style.left = 50 + 42 * Math.cos(radians(techno.angle)) + '%';
+    lien.style.top = 50 + 44 * Math.sin(radians(techno.angle)) + '%';
+    lien.addEventListener('pointerenter', () => choisir(techno));
+    lien.addEventListener('focus', () => choisir(techno));
+    orbite.appendChild(lien);
+    techno.lien = lien;
 });
 
 function redimensionner() {
@@ -134,10 +133,6 @@ function redimensionner() {
 }
 
 function animer(maintenant) {
-    if (enPause) {
-        derniereImage = null;
-        return;
-    }
     const duree = derniereImage === null ? 0 : Math.min(maintenant - derniereImage, 50) / 1000;
     derniereImage = maintenant;
     temps += duree;
@@ -151,26 +146,9 @@ function animer(maintenant) {
     requestAnimationFrame(animer);
 }
 
-function majBouton() {
-    boutonPause.textContent = enPause ? "Lancer l'animation" : 'Mettre en pause';
-}
-
-boutonPause.addEventListener('click', () => {
-    enPause = !enPause;
-    if (enPause) {
-        demarrage = 1;
-        viseur = radians(choisie.angle);
-        orbite.style.transform = '';
-        dessiner();
-    } else {
-        requestAnimationFrame(animer);
-    }
-    majBouton();
-});
-
 // L'interface s'incline en 3D en suivant la souris
 window.addEventListener('pointermove', e => {
-    if (enPause || e.pointerType !== 'mouse') return;
+    if (immobile || e.pointerType !== 'mouse') return;
     const x = e.clientX / window.innerWidth - 0.5;
     const y = e.clientY / window.innerHeight - 0.5;
     orbite.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 16}deg)`;
@@ -179,6 +157,5 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('resize', redimensionner);
 
 choisir(choisie);
-majBouton();
 redimensionner();
-requestAnimationFrame(animer);
+if (!immobile) requestAnimationFrame(animer);

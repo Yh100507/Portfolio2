@@ -50,6 +50,64 @@
             </ul>
         </div>
 
+        <div class="captures">
+            <h2>Le portail en images</h2>
+            <figure>
+                <a href="captures/catalogue.webp" target="_blank"><img src="captures/catalogue.webp" width="1280" height="800" alt="Catalogue des implants : barre de recherche, choix de la famille et fiches avec effets secondaires"></a>
+                <figcaption>Le catalogue des implants, avec les effets secondaires et les incompatibilités</figcaption>
+            </figure>
+            <div class="captures-duo">
+                <figure>
+                    <a href="captures/catalogue-filtre.webp" target="_blank"><img src="captures/catalogue-filtre.webp" width="1280" height="800" loading="lazy" alt="Catalogue filtré sur la famille Neural : deux implants trouvés"></a>
+                    <figcaption>Le filtre par famille</figcaption>
+                </figure>
+                <figure>
+                    <a href="captures/planning.webp" target="_blank"><img src="captures/planning.webp" width="1280" height="800" loading="lazy" alt="Planning d'un médecin : calendrier de la semaine et comptes rendus à rédiger"></a>
+                    <figcaption>L'espace médecin : planning de la semaine</figcaption>
+                </figure>
+            </div>
+            <p>Les patients, médecins et implants affichés sont fictifs.</p>
+        </div>
+
+        <div class="extrait" id="code">
+            <h2>Un extrait du code</h2>
+            <p>La recherche du catalogue, côté Symfony. Les implants viennent de l'API, puis ils sont filtrés par nom, référence ou famille. Si l'API ne répond pas, la page affiche un message au lieu de planter.</p>
+            <pre tabindex="0" aria-label="Extrait de CatalogueController.php"><code>#[Route(<span class="s">'/catalogue'</span>, name: <span class="s">'app_catalogue'</span>)]
+<span class="h">public</span> <span class="h">function</span> index(Request <span class="v">$request</span>, ApiNeuroLink <span class="v">$api</span>): Response
+{
+    <span class="v">$texte</span> = trim((<span class="h">string</span>) <span class="v">$request</span>-&gt;query-&gt;get(<span class="s">'texte'</span>));
+    <span class="v">$famille</span> = (<span class="h">string</span>) <span class="v">$request</span>-&gt;query-&gt;get(<span class="s">'famille'</span>);
+    <span class="v">$erreur</span> = <span class="h">null</span>;
+    <span class="v">$implants</span> = [];
+
+    <span class="c">// Les implants sont récupérés à la volée auprès de l'API de la maison mère</span>
+    <span class="h">try</span> {
+        <span class="v">$implants</span> = <span class="v">$api</span>-&gt;getImplants();
+    } <span class="h">catch</span> (ExceptionInterface) {
+        <span class="v">$erreur</span> = <span class="s">'The catalogue is temporarily unavailable: NeuroLink Corp could not be reached. Please try again later.'</span>;
+    }
+
+    <span class="c">// Les familles pour la liste déroulante</span>
+    <span class="v">$familles</span> = array_unique(array_column(<span class="v">$implants</span>, <span class="s">'category'</span>));
+    sort(<span class="v">$familles</span>);
+
+    <span class="c">// L'API donne les incompatibilités par référence : on garde le nom de chaque implant pour les afficher</span>
+    <span class="v">$noms</span> = array_column(<span class="v">$implants</span>, <span class="s">'name'</span>, <span class="s">'reference'</span>);
+
+    <span class="c">// La recherche (nom ou référence) et le filtre par famille</span>
+    <span class="v">$implants</span> = array_filter(<span class="v">$implants</span>, <span class="h">function</span> (<span class="h">array</span> <span class="v">$implant</span>) <span class="h">use</span> (<span class="v">$texte</span>, <span class="v">$famille</span>): <span class="h">bool</span> {
+        <span class="h">if</span> (<span class="v">$famille</span> !== <span class="s">''</span> &amp;&amp; <span class="v">$implant</span>[<span class="s">'category'</span>] !== <span class="v">$famille</span>) {
+            <span class="h">return</span> <span class="h">false</span>;
+        }
+        <span class="h">if</span> (<span class="v">$texte</span> !== <span class="s">''</span> &amp;&amp; stripos(<span class="v">$implant</span>[<span class="s">'name'</span>].<span class="s">' '</span>.<span class="v">$implant</span>[<span class="s">'reference'</span>], <span class="v">$texte</span>) === <span class="h">false</span>) {
+            <span class="h">return</span> <span class="h">false</span>;
+        }
+
+        <span class="h">return</span> <span class="h">true</span>;
+    });</code></pre>
+            <p>Fichier <strong>CatalogueController.php</strong></p>
+        </div>
+
         <div class="stage-card">
             <h2>Travail en équipe</h2>
             <p>Le projet avance par versions successives, avec un dépôt <strong>Git</strong> partagé entre les membres du groupe.</p>
