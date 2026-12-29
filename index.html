@@ -35,9 +35,11 @@
                 <a href="documents/CV_Yoav_HARROUCH.pdf" class="btn secondary" target="_blank">Mon CV</a>
             </div>
         </div>
-        <div class="hero-photo">
-            <img  src="photo/cv 3 .jpeg" alt="Yoav HARROUCH - Développeur web" class="profile-img photo-float"><img>
-
+        <div class="orbite">
+            <canvas class="derriere" aria-hidden="true"></canvas>
+            <img src="photo/cv 3 .jpeg" alt="Yoav HARROUCH - Développeur web" class="profile-img">
+            <canvas class="devant" aria-hidden="true"></canvas>
+            <button type="button" class="orbite-pause">Mettre en pause</button>
         </div>
     </div>
 </main>
@@ -45,5 +47,6 @@
 <footer>
     <p>© 2027 Yoav HARROUCH - BTS SIO SLAM | Lycée ORT Montreuil</p>
 </footer>
+<script src="orbite.js"></script>
 </body>
 </html>
